@@ -1,6 +1,15 @@
 node_modules/
 .expo/
 dist/
+web-build/
 *.log
 *.db
 .DS_Store
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+android/
+ios/
+expo-env.d.ts

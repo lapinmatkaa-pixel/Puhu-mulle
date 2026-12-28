@@ -3,16 +3,31 @@
     "name": "OpenFluently",
     "slug": "open-fluently",
     "version": "1.0.0",
+    "scheme": "openfluently",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "org.openfluently.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Pratik kayıtlarını almak için mikrofon kullanılır."
+      }
+    },
     "android": {
       "package": "org.openfluently.app",
+      "versionCode": 1,
       "permissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.INTERNET",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.RECORD_AUDIO"
       ]
-    }
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Pratik kayıtlarını almak için mikrofon kullanılır."
+        }
+      ]
+    ]
   }
 }
