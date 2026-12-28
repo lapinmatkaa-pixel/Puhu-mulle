@@ -1,4 +1,4 @@
-import * as SQLite from "expo-sqlite";
+import { Platform } from "react-native";
 
 export interface PracticeSession {
   id: number;
@@ -10,18 +10,32 @@ export interface PracticeSession {
 }
 
 const SCHEMA_VERSION = 2;
+const IS_WEB = Platform.OS === "web";
+const WEB_STORAGE_KEY = "puhu-mulle.practice_sessions";
 
-let db: SQLite.SQLiteDatabase | null = null;
+type SQLiteModule = typeof import("expo-sqlite");
+type SQLiteDatabase = import("expo-sqlite").SQLiteDatabase;
+
+let sqlite: SQLiteModule | null = null;
+let db: SQLiteDatabase | null = null;
 let initialized = false;
 
-function getDb(): SQLite.SQLiteDatabase {
+function getSqlite(): SQLiteModule {
+  if (!sqlite) {
+    // expo-sqlite (SDK 52) web'de çalışmaz. Bu yol yalnızca yerel platformlarda kullanılır.
+    sqlite = require("expo-sqlite") as SQLiteModule;
+  }
+  return sqlite;
+}
+
+function getDb(): SQLiteDatabase {
   if (!db) {
-    db = SQLite.openDatabaseSync("puhumulle.db");
+    db = getSqlite().openDatabaseSync("puhumulle.db");
   }
   return db;
 }
 
-function migrate(database: SQLite.SQLiteDatabase): void {
+function migrate(database: SQLiteDatabase): void {
   const row = database.getFirstSync<{ user_version: number }>(
     "PRAGMA user_version"
   );
@@ -52,18 +66,43 @@ function migrate(database: SQLite.SQLiteDatabase): void {
 }
 
 export function initDatabase(): void {
+  if (IS_WEB) return;
   if (initialized) return;
   migrate(getDb());
   initialized = true;
 }
 
-function ensureDatabase(): SQLite.SQLiteDatabase {
+function ensureDatabase(): SQLiteDatabase {
   const database = getDb();
   if (!initialized) {
     migrate(database);
     initialized = true;
   }
   return database;
+}
+
+function readWebSessions(): PracticeSession[] {
+  if (typeof globalThis.localStorage === "undefined") return [];
+  const raw = globalThis.localStorage.getItem(WEB_STORAGE_KEY);
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is PracticeSession =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as PracticeSession).id === "number" &&
+        typeof (item as PracticeSession).createdAt === "number" &&
+        typeof (item as PracticeSession).durationSec === "number"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeWebSessions(sessions: PracticeSession[]): void {
+  globalThis.localStorage.setItem(WEB_STORAGE_KEY, JSON.stringify(sessions));
 }
 
 export function saveSession(
@@ -74,6 +113,26 @@ export function saveSession(
 ): number {
   if (!Number.isFinite(durationSec) || durationSec < 0) {
     throw new Error("durationSec must be a non-negative number");
+  }
+
+  if (IS_WEB) {
+    try {
+      const sessions = readWebSessions();
+      const nextId =
+        sessions.reduce((max, session) => Math.max(max, session.id), 0) + 1;
+      sessions.push({
+        id: nextId,
+        createdAt: Date.now(),
+        durationSec,
+        transcript,
+        feedback,
+        recordingUri,
+      });
+      writeWebSessions(sessions);
+      return nextId;
+    } catch (error) {
+      throw new Error(`Failed to save session: ${(error as Error).message}`);
+    }
   }
 
   try {
@@ -90,6 +149,17 @@ export function saveSession(
 
 export function getSessions(limit = 50): PracticeSession[] {
   const safeLimit = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 50;
+
+  if (IS_WEB) {
+    try {
+      return readWebSessions()
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, safeLimit);
+    } catch (error) {
+      throw new Error(`Failed to read sessions: ${(error as Error).message}`);
+    }
+  }
+
   try {
     const database = ensureDatabase();
     const rows = database.getAllSync<{
@@ -118,6 +188,17 @@ export function getSessions(limit = 50): PracticeSession[] {
 }
 
 export function deleteSession(id: number): void {
+  if (IS_WEB) {
+    try {
+      writeWebSessions(
+        readWebSessions().filter((session) => session.id !== id)
+      );
+    } catch (error) {
+      throw new Error(`Failed to delete session: ${(error as Error).message}`);
+    }
+    return;
+  }
+
   try {
     const database = ensureDatabase();
     database.runSync("DELETE FROM practice_sessions WHERE id = ?", [id]);
@@ -127,6 +208,7 @@ export function deleteSession(id: number): void {
 }
 
 export function closeDatabase(): void {
+  if (IS_WEB) return;
   if (db) {
     db.closeSync();
     db = null;

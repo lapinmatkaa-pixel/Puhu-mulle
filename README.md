@@ -50,6 +50,31 @@ docker run -p 5000:5000 libretranslate/libretranslate
 Not: `EXPO_PUBLIC_*` değerleri uygulama paketine gömülür. API anahtarını
 paylaşılan bir istemci paketinde kullanma.
 
+## Web (GitHub Pages)
+
+Statik web çıktısı `dist` klasörüne alınır:
+
+```bash
+npm run build:web     # expo export --platform web --output-dir dist
+```
+
+- `app.json` içindeki `experiments.baseUrl` değeri `/Puhu-mulle` olarak ayarlıdır.
+  Site `https://lapinmatkaa-pixel.github.io/Puhu-mulle/` adresinde yayınlanır.
+- `.github/workflows/deploy-pages.yml` her `main` push'unda testleri çalıştırır,
+  web çıktısını üretir ve GitHub Pages'e yayınlar.
+- GitHub deposunda Settings → Pages → Source ayarı **GitHub Actions** olmalıdır.
+
+### Web uyumluluğu
+
+- **expo-audio**: Web'de `MediaRecorder` ile çalışır. Mikrofon izni ve kayıt için
+  HTTPS (veya `localhost`) gerekir. Kayıt adresi `blob:` URL'sidir; sayfa
+  yenilenince geçersiz olur.
+- **expo-sqlite**: Bu projedeki sürüm (SDK 52, expo-sqlite 15.0) web'i desteklemez;
+  ayrıca yeni sürümler web'de COOP/COEP başlıkları ister ve GitHub Pages bu
+  başlıkları gönderemez. Bu yüzden web'de oturumlar `localStorage` içinde
+  saklanır (`puhu-mulle.practice_sessions`). Android ve iOS'ta SQLite kullanılmaya
+  devam eder.
+
 ## Yapı
 
 - `App.tsx` — ana ekran (kayıt, oturum listesi, çeviri)

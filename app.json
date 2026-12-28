@@ -21,6 +21,13 @@
         "android.permission.RECORD_AUDIO"
       ]
     },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "experiments": {
+      "baseUrl": "/Puhu-mulle"
+    },
     "plugins": [
       [
         "expo-audio",
