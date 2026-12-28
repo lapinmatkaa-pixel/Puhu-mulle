@@ -1,4 +1,4 @@
-# OpenFluently
+# Puhu-mulle
 
 Expo tabanlı, verileri cihazda tutan dil pratiği uygulaması.
 
