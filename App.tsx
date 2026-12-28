@@ -151,7 +151,7 @@ export default function App() {
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>OpenFluently</Text>
+        <Text style={styles.title}>Puhu-mulle</Text>
 
         <Text style={styles.section}>Pratik oturumu</Text>
         <View style={styles.row}>

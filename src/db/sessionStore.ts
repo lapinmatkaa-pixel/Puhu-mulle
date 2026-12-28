@@ -16,7 +16,7 @@ let initialized = false;
 
 function getDb(): SQLite.SQLiteDatabase {
   if (!db) {
-    db = SQLite.openDatabaseSync("openfluently.db");
+    db = SQLite.openDatabaseSync("puhumulle.db");
   }
   return db;
 }
